@@ -1,0 +1,274 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="MacroMatch portfolio preview">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1117"/>
+      <stop offset="50%" stop-color="#0F1720"/>
+      <stop offset="100%" stop-color="#09140F"/>
+    </linearGradient>
+    <linearGradient id="greenBtn" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2FB54D"/>
+      <stop offset="100%" stop-color="#238636"/>
+    </linearGradient>
+    <linearGradient id="barProtein" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3FB950"/>
+      <stop offset="100%" stop-color="#7EE787"/>
+    </linearGradient>
+    <linearGradient id="barCarb" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#58A6FF"/>
+      <stop offset="100%" stop-color="#A5D6FF"/>
+    </linearGradient>
+    <linearGradient id="barFat" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D29922"/>
+      <stop offset="100%" stop-color="#F2CC60"/>
+    </linearGradient>
+    <linearGradient id="barCal" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F78166"/>
+      <stop offset="100%" stop-color="#FFA198"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1A2230" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#121922" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="panelSoft" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#18212B" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#111820" stop-opacity="0.92"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-10%" width="110%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <filter id="softShadow" x="-5%" y="-10%" width="110%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E2A35" stroke-width="0.8" opacity="0.35"/>
+    </pattern>
+    <clipPath id="appClip">
+      <rect x="120" y="110" width="1360" height="700" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)"/>
+  <ellipse cx="350" cy="220" rx="320" ry="220" fill="#2EA043" opacity="0.10"/>
+  <ellipse cx="1250" cy="650" rx="360" ry="260" fill="#58A6FF" opacity="0.06"/>
+  <ellipse cx="1300" cy="180" rx="220" ry="160" fill="#2EA043" opacity="0.08"/>
+
+  <!-- Header label -->
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <circle cx="124" cy="58" r="6" fill="#3FB950"/>
+    <text x="140" y="63" fill="#7D8590" font-size="18" letter-spacing="2.5" font-weight="600">PORTFOLIO PROJECT PREVIEW</text>
+    <text x="1478" y="63" text-anchor="end" fill="#7D8590" font-size="18" letter-spacing="1">NUTRITION MATCHING APP</text>
+  </g>
+
+  <!-- Main app window -->
+  <g filter="url(#shadow)">
+    <rect x="120" y="110" width="1360" height="700" rx="28" fill="#0F151C" stroke="#2A3441" stroke-width="1.2"/>
+  </g>
+  <g clip-path="url(#appClip)">
+    <!-- Top bar -->
+    <rect x="120" y="110" width="1360" height="64" fill="#121A22"/>
+    <line x1="120" y1="174" x2="1480" y2="174" stroke="#263241" stroke-width="1"/>
+    <circle cx="152" cy="142" r="7" fill="#FF5F57"/>
+    <circle cx="174" cy="142" r="7" fill="#FEBC2E"/>
+    <circle cx="196" cy="142" r="7" fill="#28C840"/>
+    <!-- Logo / name -->
+    <g transform="translate(240,128)" font-family="Inter, Segoe UI, Arial, sans-serif">
+      <rect x="0" y="2" width="28" height="28" rx="8" fill="#1B3A26" stroke="#2EA043" stroke-width="1"/>
+      <path d="M8 16 C8 11 11 8 14 8 C17 8 20 11 20 16 C20 21 17 24 14 24 C11 24 8 21 8 16 Z" fill="none" stroke="#52D66A" stroke-width="1.6"/>
+      <path d="M14 11 L14 21 M10 16 L18 16" stroke="#52D66A" stroke-width="1.4" stroke-linecap="round"/>
+      <text x="40" y="23" font-size="24" font-weight="700" fill="#E6EDF3">MacroMatch</text>
+      <text x="185" y="23" font-size="15" fill="#7D8590">Your macros, anywhere.</text>
+    </g>
+    <!-- Top nav pills -->
+    <g font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">
+      <rect x="1110" y="129" width="86" height="32" rx="16" fill="#1A2632" stroke="#303D4D" stroke-width="1"/>
+      <text x="1153" y="150" text-anchor="middle" fill="#A9B7C6">Wishlist</text>
+      <rect x="1206" y="129" width="90" height="32" rx="16" fill="#1A2632" stroke="#303D4D" stroke-width="1"/>
+      <text x="1251" y="150" text-anchor="middle" fill="#A9B7C6">AI Help</text>
+      <rect x="1306" y="129" width="140" height="32" rx="16" fill="#183321" stroke="#2EA043" stroke-width="1"/>
+      <circle cx="1328" cy="145" r="4" fill="#3FB950"/>
+      <text x="1382" y="150" text-anchor="middle" fill="#7EE787">Find Alternatives</text>
+    </g>
+
+    <!-- Left panel: search/config -->
+    <g filter="url(#softShadow)">
+      <rect x="160" y="210" width="430" height="560" rx="20" fill="url(#panel)" stroke="#2A3642" stroke-width="1"/>
+    </g>
+    <g font-family="Inter, Segoe UI, Arial, sans-serif">
+      <text x="190" y="250" fill="#E6EDF3" font-size="22" font-weight="700">Find a smart substitute</text>
+      <text x="190" y="274" fill="#7D8590" font-size="13">Match macros across cities, diets, and allergies.</text>
+
+      <!-- Step 1 -->
+      <text x="190" y="318" fill="#7EE787" font-size="11" font-weight="700" letter-spacing="1.2">STEP 1</text>
+      <text x="250" y="318" fill="#C9D1D9" font-size="14" font-weight="600">Your usual product</text>
+      <rect x="190" y="332" width="370" height="48" rx="12" fill="#0F1620" stroke="#3A4756" stroke-width="1"/>
+      <text x="212" y="362" fill="#E6EDF3" font-size="16">Paneer</text>
+      <path d="M532 352 L540 360 L548 352" fill="none" stroke="#7D8590" stroke-width="1.6" stroke-linecap="round"/>
+
+      <!-- Step 2 -->
+      <text x="190" y="414" fill="#7EE787" font-size="11" font-weight="700" letter-spacing="1.2">STEP 2</text>
+      <text x="250" y="414" fill="#C9D1D9" font-size="14" font-weight="600">Destination city</text>
+      <rect x="190" y="428" width="370" height="48" rx="12" fill="#0F1620" stroke="#3A4756" stroke-width="1"/>
+      <text x="212" y="458" fill="#E6EDF3" font-size="16">Bangalore</text>
+      <path d="M532 448 L540 456 L548 448" fill="none" stroke="#7D8590" stroke-width="1.6" stroke-linecap="round"/>
+
+      <!-- Step 3 -->
+      <text x="190" y="510" fill="#7EE787" font-size="11" font-weight="700" letter-spacing="1.2">STEP 3</text>
+      <text x="250" y="510" fill="#C9D1D9" font-size="14" font-weight="600">Preferences</text>
+      <text x="190" y="536" fill="#8B949E" font-size="12">Diet</text>
+      <rect x="190" y="546" width="68" height="30" rx="15" fill="#1A3324" stroke="#2EA043" stroke-width="1"/>
+      <text x="224" y="566" text-anchor="middle" fill="#7EE787" font-size="12" font-weight="600">Vegan</text>
+      <rect x="266" y="546" width="92" height="30" rx="15" fill="#161D27" stroke="#3A4655" stroke-width="1"/>
+      <text x="312" y="566" text-anchor="middle" fill="#A9B7C6" font-size="12">Gluten-free</text>
+      <rect x="366" y="546" width="56" height="30" rx="15" fill="#161D27" stroke="#3A4655" stroke-width="1"/>
+      <text x="394" y="566" text-anchor="middle" fill="#A9B7C6" font-size="12">Keto</text>
+
+      <text x="190" y="604" fill="#8B949E" font-size="12">Avoid allergens</text>
+      <rect x="190" y="614" width="62" height="30" rx="15" fill="#1A3324" stroke="#2EA043" stroke-width="1"/>
+      <text x="221" y="634" text-anchor="middle" fill="#7EE787" font-size="12" font-weight="600">Dairy</text>
+      <rect x="260" y="614" width="54" height="30" rx="15" fill="#161D27" stroke="#3A4655" stroke-width="1"/>
+      <text x="287" y="634" text-anchor="middle" fill="#A9B7C6" font-size="12">Soy</text>
+      <rect x="322" y="614" width="58" height="30" rx="15" fill="#161D27" stroke="#3A4655" stroke-width="1"/>
+      <text x="351" y="634" text-anchor="middle" fill="#A9B7C6" font-size="12">Nuts</text>
+
+      <text x="190" y="672" fill="#8B949E" font-size="12">Priority</text>
+      <rect x="190" y="682" width="370" height="40" rx="10" fill="#0F1620" stroke="#3A4756" stroke-width="1"/>
+      <rect x="194" y="686" width="120" height="32" rx="8" fill="#1E6F3A"/>
+      <text x="254" y="707" text-anchor="middle" fill="#F0FFF4" font-size="13" font-weight="600">Protein</text>
+      <text x="372" y="707" text-anchor="middle" fill="#8B949E" font-size="13">Low carb</text>
+      <text x="490" y="707" text-anchor="middle" fill="#8B949E" font-size="13">Balanced</text>
+
+      <!-- CTA -->
+      <rect x="190" y="740" width="370" height="50" rx="14" fill="url(#greenBtn)"/>
+      <text x="375" y="771" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="700">Find best local swaps</text>
+    </g>
+
+    <!-- Right side: results header -->
+    <g font-family="Inter, Segoe UI, Arial, sans-serif">
+      <text x="640" y="250" fill="#E6EDF3" font-size="22" font-weight="700">Top matches in Bangalore</text>
+      <text x="640" y="274" fill="#7D8590" font-size="13">Ranked by macro similarity · filtered for vegan + dairy-free</text>
+      <rect x="1268" y="232" width="172" height="34" rx="17" fill="#13261A" stroke="#2C6B42" stroke-width="1"/>
+      <circle cx="1288" cy="249" r="4" fill="#3FB950" filter="url(#glow)"/>
+      <text x="1302" y="254" fill="#7EE787" font-size="12" font-weight="600">Deterministic scoring</text>
+    </g>
+
+    <!-- Result card 1 -->
+    <g filter="url(#softShadow)">
+      <rect x="640" y="300" width="800" height="182" rx="20" fill="url(#panel)" stroke="#3A6A4A" stroke-width="1.2"/>
+    </g>
+    <g font-family="Inter, Segoe UI, Arial, sans-serif">
+      <rect x="640" y="300" width="6" height="182" rx="3" fill="#2EA043"/>
+      <rect x="668" y="326" width="52" height="52" rx="14" fill="#1D2B22" stroke="#365243" stroke-width="1"/>
+      <text x="694" y="360" text-anchor="middle" font-size="26">🥛</text>
+      <text x="736" y="348" fill="#E6EDF3" font-size="24" font-weight="700">Tofu (Firm)</text>
+      <rect x="868" y="328" width="74" height="26" rx="13" fill="#173B24" stroke="#2EA043" stroke-width="1"/>
+      <text x="905" y="346" text-anchor="middle" fill="#7EE787" font-size="12" font-weight="700">#1 Best match</text>
+      <rect x="950" y="328" width="96" height="26" rx="13" fill="#172334" stroke="#3A5A7A" stroke-width="1"/>
+      <text x="998" y="346" text-anchor="middle" fill="#A5D6FF" font-size="12">98% macro match</text>
+      <text x="736" y="382" fill="#9DA7B3" font-size="13">Closest protein swap for paneer — similar bite, dairy-free, widely available in Bangalore.</text>
+
+      <text x="736" y="414" fill="#8B949E" font-size="11">Protein</text>
+      <rect x="790" y="405" width="170" height="10" rx="5" fill="#1B2630"/>
+      <rect x="790" y="405" width="136" height="10" rx="5" fill="url(#barProtein)"/>
+      <text x="968" y="414" fill="#C9D1D9" font-size="11" font-weight="600">17g</text>
+
+      <text x="1015" y="414" fill="#8B949E" font-size="11">Carbs</text>
+      <rect x="1060" y="405" width="140" height="10" rx="5" fill="#1B2630"/>
+      <rect x="1060" y="405" width="24" height="10" rx="5" fill="url(#barCarb)"/>
+      <text x="1208" y="414" fill="#C9D1D9" font-size="11" font-weight="600">2.8g</text>
+
+      <text x="736" y="446" fill="#8B949E" font-size="11">Fat</text>
+      <rect x="790" y="437" width="170" height="10" rx="5" fill="#1B2630"/>
+      <rect x="790" y="437" width="92" height="10" rx="5" fill="url(#barFat)"/>
+      <text x="968" y="446" fill="#C9D1D9" font-size="11" font-weight="600">9g</text>
+
+      <text x="1015" y="446" fill="#8B949E" font-size="11">Calories</text>
+      <rect x="1060" y="437" width="140" height="10" rx="5" fill="#1B2630"/>
+      <rect x="1060" y="437" width="76" height="10" rx="5" fill="url(#barCal)"/>
+      <text x="1208" y="446" fill="#C9D1D9" font-size="11" font-weight="600">144</text>
+
+      <text x="1262" y="446" fill="#7D8590" font-size="11">per 100g</text>
+
+      <rect x="1336" y="420" width="76" height="34" rx="10" fill="#1B2732" stroke="#3A4756" stroke-width="1"/>
+      <text x="1374" y="442" text-anchor="middle" fill="#D7E2EE" font-size="12" font-weight="600">Details</text>
+    </g>
+
+    <!-- Result card 2 -->
+    <g filter="url(#softShadow)">
+      <rect x="640" y="500" width="392" height="150" rx="18" fill="url(#panelSoft)" stroke="#2F3B48" stroke-width="1"/>
+    </g>
+    <g font-family="Inter, Segoe UI, Arial, sans-serif">
+      <rect x="666" y="522" width="44" height="44" rx="12" fill="#1D2B22" stroke="#344B40" stroke-width="1"/>
+      <text x="688" y="551" text-anchor="middle" font-size="22">🌱</text>
+      <text x="722" y="541" fill="#E6EDF3" font-size="19" font-weight="700">Tempeh</text>
+      <rect x="804" y="523" width="38" height="22" rx="11" fill="#1C2631" stroke="#3A4756" stroke-width="1"/>
+      <text x="823" y="538" text-anchor="middle" fill="#A9B7C6" font-size="11" font-weight="700">#2</text>
+      <text x="722" y="566" fill="#8B949E" font-size="12">Higher protein, fermented &amp; gut-friendly.</text>
+      <g fill="#9DA7B3" font-size="11">
+        <text x="722" y="596">Protein <tspan fill="#D7E2EE" font-weight="600">19g</tspan></text>
+        <text x="820" y="596">Carbs <tspan fill="#D7E2EE" font-weight="600">9g</tspan></text>
+        <text x="902" y="596">Fat <tspan fill="#D7E2EE" font-weight="600">11g</tspan></text>
+      </g>
+      <rect x="722" y="612" width="280" height="8" rx="4" fill="#1B2630"/>
+      <rect x="722" y="612" width="246" height="8" rx="4" fill="url(#barProtein)" opacity="0.9"/>
+      <text x="722" y="638" fill="#7D8590" font-size="11">Macro match</text>
+      <text x="1002" y="638" text-anchor="end" fill="#7EE787" font-size="12" font-weight="700">94%</text>
+    </g>
+
+    <!-- Result card 3 -->
+    <g filter="url(#softShadow)">
+      <rect x="1048" y="500" width="392" height="150" rx="18" fill="url(#panelSoft)" stroke="#2F3B48" stroke-width="1"/>
+    </g>
+    <g font-family="Inter, Segoe UI, Arial, sans-serif">
+      <rect x="1074" y="522" width="44" height="44" rx="12" fill="#1D2B22" stroke="#344B40" stroke-width="1"/>
+      <text x="1096" y="551" text-anchor="middle" font-size="22">🥣</text>
+      <text x="1130" y="541" fill="#E6EDF3" font-size="19" font-weight="700">Soy Chunks</text>
+      <rect x="1250" y="523" width="38" height="22" rx="11" fill="#1C2631" stroke="#3A4756" stroke-width="1"/>
+      <text x="1269" y="538" text-anchor="middle" fill="#A9B7C6" font-size="11" font-weight="700">#3</text>
+      <text x="1130" y="566" fill="#8B949E" font-size="12">Protein-dense pantry staple, budget-friendly.</text>
+      <g fill="#9DA7B3" font-size="11">
+        <text x="1130" y="596">Protein <tspan fill="#D7E2EE" font-weight="600">52g</tspan></text>
+        <text x="1228" y="596">Carbs <tspan fill="#D7E2EE" font-weight="600">33g</tspan></text>
+        <text x="1312" y="596">Fat <tspan fill="#D7E2EE" font-weight="600">0.5g</tspan></text>
+      </g>
+      <rect x="1130" y="612" width="280" height="8" rx="4" fill="#1B2630"/>
+      <rect x="1130" y="612" width="224" height="8" rx="4" fill="url(#barProtein)" opacity="0.9"/>
+      <text x="1130" y="638" fill="#7D8590" font-size="11">Macro match</text>
+      <text x="1410" y="638" text-anchor="end" fill="#7EE787" font-size="12" font-weight="700">89%</text>
+    </g>
+
+    <!-- Bottom feature strip -->
+    <g font-family="Inter, Segoe UI, Arial, sans-serif">
+      <rect x="640" y="676" width="248" height="64" rx="14" fill="#121A23" stroke="#283445" stroke-width="1"/>
+      <circle cx="668" cy="708" r="16" fill="#172A20"/>
+      <path d="M661 708 L666 713 L676 702" fill="none" stroke="#52D66A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="694" y="702" fill="#D7E2EE" font-size="13" font-weight="600">Diet &amp; allergen aware</text>
+      <text x="694" y="722" fill="#7D8590" font-size="11">Vegan, keto, gluten-free filters</text>
+
+      <rect x="904" y="676" width="248" height="64" rx="14" fill="#121A23" stroke="#283445" stroke-width="1"/>
+      <circle cx="932" cy="708" r="16" fill="#172433"/>
+      <path d="M925 713 L932 703 L939 713 M932 703 L932 716" fill="none" stroke="#79C0FF" stroke-width="1.7" stroke-linecap="round"/>
+      <text x="958" y="702" fill="#D7E2EE" font-size="13" font-weight="600">AI nutrition assistant</text>
+      <text x="958" y="722" fill="#7D8590" font-size="11">Plain-English &amp; Hinglish help</text>
+
+      <rect x="1168" y="676" width="272" height="64" rx="14" fill="#121A23" stroke="#283445" stroke-width="1"/>
+      <circle cx="1196" cy="708" r="16" fill="#2A2416"/>
+      <path d="M1190 714 L1190 704 L1196 700 L1202 704 L1202 714 Z" fill="none" stroke="#F2CC60" stroke-width="1.6" stroke-linejoin="round"/>
+      <text x="1222" y="702" fill="#D7E2EE" font-size="13" font-weight="600">Smart local swaps</text>
+      <text x="1222" y="722" fill="#7D8590" font-size="11">City availability + saved wishlist</text>
+    </g>
+  </g>
+
+  <!-- Bottom caption -->
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <text x="120" y="852" fill="#6E7681" font-size="16">Macro-similarity search over real nutrition data · FastAPI + Streamlit + Supabase</text>
+  </g>
+</svg>
