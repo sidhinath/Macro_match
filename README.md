@@ -37,6 +37,11 @@ nutrition data, constrained by availability, diet rules, and allergens.**
 - **Macro-similarity matching** — weighted Euclidean distance over protein,
   carbs, fat, fiber and calories, with per-nutrient min-max normalization so
   calories do not drown out fiber.
+- **Live Nutrition & City Availability** — hybrid real-time search combining
+  `data/products.csv` with Open Food Facts & USDA FoodData Central APIs plus
+  destination city store availability checks.
+- **Supabase Hybrid Caching** — 48-hour TTL caching in the `live_city_products`
+  table for instant repeat lookups and graceful offline fallback.
 - **City availability filter** — only suggests products sold in your destination.
 - **Diet rules** — `vegan`, `gluten_free`, and `keto` (carbs ≤ 10 g / 100 g).
 - **Allergen exclusion** — hard-excludes `soy`, `nuts`, and `dairy`.
@@ -108,11 +113,19 @@ nutrition data, constrained by availability, diet rules, and allergens.**
 │ matcher.py  │  │ explainer.py             │
 │ pandas +    │  │ Anthropic Claude         │
 │ NumPy       │  │ (optional, with fallback)│
-└──────┬──────┘  └──────────────────────────┘
-       │
-       ▼
- data/products.csv
+└──┬───────┬──┘  └──────────────────────────┘
+   │       │
+   ▼       ├───────────────────────────┐
+data/      ▼                           ▼
+products.csv  live_fetcher.py      cache_manager.py
+              • Open Food Facts     • Supabase `live_city_products`
+              • USDA FoodData       • 48-hour TTL
+              • city store checks   • in-memory fallback
 ```
+
+When live search is enabled, `matcher.py` merges fresh records from
+`live_fetcher.py` (served through `cache_manager.py`) into the CSV candidate
+pool before scoring.
 
 ### Request flow
 
@@ -143,6 +156,8 @@ Macro_match/
 ├── backend/
 │   ├── main.py          # FastAPI app, routes, error mapping, weights
 │   ├── matcher.py       # CSV loading, hard filters, similarity scoring
+│   ├── live_fetcher.py  # Open Food Facts, USDA + city store availability
+│   ├── cache_manager.py # 48-hour Supabase + in-memory live cache
 │   ├── explainer.py     # Claude prompt + deterministic fallback
 │   └── schemas.py       # Pydantic request/response models
 ├── frontend/
@@ -156,6 +171,7 @@ Macro_match/
 │   ├── test_matcher.py  # pytest suite (5 tests, no network)
 │   └── smoke_test.py    # manual live API check (run as a script)
 ├── requirements.txt       # FastAPI, Streamlit, streamlit-searchbox, supabase
+├── supabase_live_cache.sql # schema for the `live_city_products` cache table
 ├── .env.example
 └── render.yaml          # optional Render blueprint for the API
 ```
@@ -178,12 +194,8 @@ Safari (iOS) and tap **Add to Home Screen / Install App** (or follow the in-app
 **📲 Install Mobile App** guide in the sidebar) to use MacroMatch as a
 standalone mobile app.
 
-**Note:**
-
-- The backend is hosted on Render's **free tier**.
-- The first request may take **30–60 seconds** if the backend is waking up from
-  inactivity.
-- After the backend wakes up, the application works normally.
+**Note:** The backend is hosted on Render's **free tier** and is kept warm via
+UptimeRobot monitoring, so it stays active and ready without a cold-start wait.
 
 ### Option 2: Run Locally
 
