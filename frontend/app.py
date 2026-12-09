@@ -2698,21 +2698,23 @@ def toggle_wishlist(product_name: str) -> None:
     st.toast(message)
 
 
-def _wishlist_button_label(product_name: str) -> str:
+def _wishlist_button_label(product_name: str, compact: bool = False) -> str:
     """Label that always reflects the current wishlist state."""
-    return (
-        "❤️ Wishlisted"
-        if product_name in st.session_state.get("wishlist", [])
-        else "🤍 Wishlist"
-    )
+    saved = product_name in st.session_state.get("wishlist", [])
+    if compact:
+        return "❤️ Saved" if saved else "🤍 Save"
+    return "❤️ Wishlisted" if saved else "🤍 Wishlist"
 
 
 def render_wishlist_button(
-    product_name: str, key: str, use_container_width: bool = False
+    product_name: str,
+    key: str,
+    use_container_width: bool = False,
+    compact: bool = False,
 ) -> None:
     """Reusable wishlist toggle for guide, spotlight and swap cards."""
     st.button(
-        _wishlist_button_label(product_name),
+        _wishlist_button_label(product_name, compact=compact),
         key=key,
         use_container_width=use_container_width,
         type="secondary",
@@ -4196,8 +4198,16 @@ def get_global_css() -> str:
     }
     div[data-testid="stVerticalBlockBorderWrapper"]:has(.swap-card) .stButton > button {
         min-height: 42px !important;
-        font-size: 0.9rem !important;
+        padding-left: 0.35rem !important;
+        padding-right: 0.35rem !important;
+        font-size: 0.85rem !important;
         border-radius: 10px !important;
+        overflow: visible !important;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.swap-card) .stButton > button p {
+        white-space: nowrap !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
     }
     @media (max-width: 768px) {
         div[data-testid="stColumn"]:has(.swap-card) {
@@ -8639,7 +8649,7 @@ with st.container(border=True):
                     col_det, col_wish, col_save = st.columns([1, 1, 1])
                     with col_det:
                         st.button(
-                            "👁️ View Details",
+                            "👁️ Details",
                             key=f"details_swap_{rank_i + 1}",
                             use_container_width=True,
                             type="secondary",
@@ -8656,10 +8666,11 @@ with st.container(border=True):
                             alt["name"],
                             key=f"wishlist_swap_{rank_i + 1}",
                             use_container_width=True,
+                            compact=True,
                         )
                     with col_save:
                         st.button(
-                            "💾 Save Match",
+                            "💾 Log",
                             key=f"save_swap_{rank_i + 1}",
                             use_container_width=True,
                             type="primary",
