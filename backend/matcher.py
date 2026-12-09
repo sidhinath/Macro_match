@@ -11,9 +11,30 @@ Main function:
 
 import pandas as pd
 import numpy as np
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from backend.schemas import normalize_diet_rule
+
+# Live helpers degrade gracefully: if their optional dependencies are missing,
+# matching still works against the static CSV catalogue.
+try:
+    from backend.cache_manager import (
+        get_cached_city_products,
+        save_cached_city_products,
+    )
+except Exception:  # pragma: no cover - defensive import
+    get_cached_city_products = None
+    save_cached_city_products = None
+
+try:
+    from backend.live_fetcher import (
+        check_city_store_availability,
+        fetch_live_nutrition,
+    )
+except Exception:  # pragma: no cover - defensive import
+    check_city_store_availability = None
+    fetch_live_nutrition = None
 
 # ─────────────────────────────────────────────
 # Constants
@@ -48,6 +69,124 @@ LOW_SUGAR_CARB_LIMIT = 15.0  # grams per 100g
 
 
 # ─────────────────────────────────────────────
+# Live-data metadata (attached to matcher results)
+# ─────────────────────────────────────────────
+
+@dataclass
+class MatchMetadata:
+    """Provenance/availability context gathered alongside matcher results."""
+    is_live: bool = False
+    data_source: str = "static catalogue"
+    availability_note: str = ""
+    nearby_stores: list[str] = field(default_factory=list)
+
+
+def _merge_live_products(df: pd.DataFrame, live_products: list[dict]) -> pd.DataFrame:
+    """
+    Merge deduplicated live product records into the CSV catalogue.
+
+    A live record wins over a static row with the same name (case-insensitive),
+    so the newest nutrition data is scored. All schema columns are retained so
+    the existing hard filters and Euclidean scoring work unchanged.
+    """
+    if not live_products:
+        return df
+
+    live_rows = []
+    for item in live_products:
+        if not isinstance(item, dict):
+            continue
+        row = {col: item.get(col, "") for col in df.columns}
+        for col in NUTRIENT_COLS:
+            try:
+                row[col] = float(item.get(col, 0.0))
+            except (TypeError, ValueError):
+                row[col] = 0.0
+        row["name"] = str(item.get("name", "")).strip()
+        row["cities"] = str(item.get("cities", "")).strip()
+        row["is_live"] = True
+        row["data_source"] = str(item.get("data_source", "live")).strip() or "live"
+        live_rows.append(row)
+
+    if not live_rows:
+        return df
+
+    live_df = pd.DataFrame(live_rows, columns=df.columns)
+    for col in df.columns:
+        if col not in NUTRIENT_COLS and col in ("vegan", "gluten_free", "vegetarian",
+                                                "dairy_free", "low_sugar",
+                                                "contains_soy", "contains_nuts",
+                                                "contains_dairy"):
+            live_df[col] = live_df[col].map(lambda v: str(v).strip().upper() == "TRUE")
+
+    merged = pd.concat([df, live_df], ignore_index=True)
+    # Drop exact-name duplicates, keeping the last occurrence (live over CSV).
+    merged = merged.drop_duplicates(subset="_name_key", keep="last").reset_index(drop=True)
+    return merged
+
+
+def _gather_live_data(
+    product_name: str,
+    city: str,
+    availability_note: str = "",
+) -> tuple[list[dict], MatchMetadata]:
+    """
+    Check the Supabase/in-memory cache first, then fetch live data on a miss,
+    and assemble provenance/availability metadata. Never raises.
+    """
+    query = (product_name or "").strip()
+    city = (city or "").strip()
+    if not query:
+        return [], MatchMetadata(availability_note=availability_note)
+
+    products: list[dict] = []
+    sources: list[str] = []
+
+    if get_cached_city_products is not None:
+        try:
+            products = get_cached_city_products(city, query) or []
+        except Exception:
+            products = []
+
+    if not products and fetch_live_nutrition is not None:
+        try:
+            products = fetch_live_nutrition(query, city) or []
+            if products and save_cached_city_products is not None:
+                try:
+                    save_cached_city_products(
+                        city, query, products, availability_note=availability_note
+                    )
+                except Exception:
+                    pass
+        except Exception:
+            products = []
+
+    for item in products:
+        source = str(item.get("data_source", "")).strip()
+        if source and source.lower() not in {s.lower() for s in sources}:
+            sources.append(source)
+
+    return products, MatchMetadata(
+        is_live=bool(products),
+        data_source=", ".join(sources) if sources else ("live" if products else "static catalogue"),
+        availability_note=availability_note,
+    )
+
+
+def _check_store_availability(product_name: str, city: str) -> tuple[str, list[str]]:
+    """Return (availability_note, nearby_stores) without ever raising."""
+    if check_city_store_availability is None:
+        return "", []
+    try:
+        info = check_city_store_availability(product_name, city) or {}
+        note = str(info.get("availability_note", "")).strip()
+        stores = [str(s).strip() for s in (info.get("stores") or []) if str(s).strip()]
+        return note, stores[:3]
+    except Exception:
+        return "", []
+
+
+# ─────────────────────────────────────────────
 # Step 1: Data Loader
 # ─────────────────────────────────────────────
 
@@ -71,6 +210,14 @@ def load_data() -> pd.DataFrame:
 
     # Strip whitespace from city strings
     df["cities"] = df["cities"].str.strip()
+
+    # Stable key used to deduplicate static + live records.
+    df["_name_key"] = df["name"].str.lower()
+
+    # Provenance columns (static CSV rows are not live).
+    df["is_live"] = False
+    df["data_source"] = "static catalogue"
+    df["image_url"] = ""
 
     return df
 
@@ -230,7 +377,9 @@ def find_alternatives(
     allergens: list[str] = None,
     weights: dict[str, float] = None,
     top_n: int = 3,
-) -> pd.DataFrame:
+    include_live: bool = False,
+    return_metadata: bool = False,
+):
     """
     Find the closest nutritional substitutes for a product in a destination city.
 
@@ -243,10 +392,14 @@ def find_alternatives(
         weights      : Dict of nutrient importance weights.
                        Default gives more importance to protein and calories.
         top_n        : Number of alternatives to return (default: 3).
+        include_live : When True, augment CSV data with cached/live nutrition
+                       records and attach availability metadata.
+        return_metadata: When True, return (DataFrame, MatchMetadata).
 
     Returns:
         A DataFrame with the top N alternatives, sorted by match_score (ascending).
         Lower match_score = nutritionally closer to the original product.
+        If return_metadata is True, returns (DataFrame, MatchMetadata).
 
     Raises:
         ValueError: If the product_name is not found in the database.
@@ -268,8 +421,25 @@ def find_alternatives(
             "fiber":    0.05,
         }
 
+    metadata = MatchMetadata()
+
     # ── Step 1: Load data ──
     df = load_data()
+
+    # ── Step 1b: Optionally augment with live data (cache -> live fetcher) ──
+    if include_live:
+        availability_note, nearby_stores = _check_store_availability(product_name, city)
+        live_products, live_meta = _gather_live_data(
+            product_name, city, availability_note=availability_note
+        )
+        metadata = live_meta
+        metadata.availability_note = availability_note or metadata.availability_note
+        metadata.nearby_stores = nearby_stores
+        if live_products:
+            df = _merge_live_products(df, live_products)
+            metadata.is_live = True
+            if not metadata.data_source or metadata.data_source == "static catalogue":
+                metadata.data_source = "live"
 
     # ── Step 2: Find the original product ──
     original_rows = df[df["name"].str.lower() == product_name.strip().lower()]
@@ -316,8 +486,15 @@ def find_alternatives(
     # Select the most useful columns to display
     display_cols = ["name", "category", "protein", "carbs", "fat",
                     "fiber", "calories", "match_score", "cities"]
+    if "is_live" in top_matches.columns:
+        display_cols.append("is_live")
+    if "data_source" in top_matches.columns:
+        display_cols.append("data_source")
 
-    return top_matches[display_cols]
+    result = top_matches[display_cols]
+    if return_metadata:
+        return result, metadata
+    return result
 
 
 # ─────────────────────────────────────────────

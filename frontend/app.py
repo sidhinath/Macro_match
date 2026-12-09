@@ -2905,7 +2905,26 @@ def inspect_food_value_callback(product: str) -> None:
     """View Details / wishlist name: open the dedicated full-page overview."""
     if not product:
         return
+    st.session_state.pop("inspected_live_product", None)
     navigate_to({"view": "details", "product": product})
+
+
+def _inspect_swap_callback(
+    alt: dict,
+    city: str,
+    availability_note: str = "",
+    nearby_stores: list[str] | None = None,
+) -> None:
+    """Open the full details page for a match, retaining live provenance."""
+    if not isinstance(alt, dict) or not alt.get("name"):
+        return
+    st.session_state["inspected_live_product"] = {
+        **alt,
+        "_city": city,
+        "availability_note": availability_note,
+        "nearby_stores": list(nearby_stores or []),
+    }
+    navigate_to({"view": "details", "product": str(alt["name"])})
 
 
 def select_city_callback(widget_key: str) -> None:
@@ -4130,6 +4149,50 @@ def get_global_css() -> str:
     }
     .swap-explanation strong {
         color: #F1F5F9;
+    }
+    /* ── Live nutrition provenance & city availability ── */
+    .live-provenance {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin: 0.15rem 0 0.6rem;
+    }
+    .live-badge,
+    .verified-badge,
+    .live-availability {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        line-height: 1.3;
+        white-space: normal;
+    }
+    .live-badge {
+        color: #7EE2A8;
+        background: rgba(46, 160, 67, 0.16);
+        border: 1px solid rgba(46, 160, 67, 0.45);
+    }
+    .verified-badge {
+        color: #CBD5E1;
+        background: rgba(148, 163, 184, 0.12);
+        border: 1px solid rgba(148, 163, 184, 0.32);
+    }
+    .live-availability {
+        color: #93C5FD;
+        background: rgba(96, 165, 250, 0.12);
+        border: 1px solid rgba(96, 165, 250, 0.35);
+    }
+    .availability-note {
+        margin: 0.15rem 0 0.7rem;
+        padding: 0.45rem 0.65rem;
+        border-radius: 8px;
+        background: rgba(96, 165, 250, 0.08);
+        border-left: 3px solid #60A5FA;
+        color: #CBD5E1;
+        font-size: 0.8rem;
+        line-height: 1.45;
     }
     div[data-testid="stVerticalBlockBorderWrapper"]:has(.swap-card) .stButton > button {
         min-height: 42px !important;
@@ -5785,6 +5848,110 @@ def get_cached_image_b64(product_name: str) -> str | None:
     return f"data:{mime};base64,{encoded}"
 
 
+def _product_thumb_html(
+    product_name: str,
+    img_class: str,
+    fallback_class: str,
+    image_url: str = "",
+) -> str:
+    """Product image markup with an inline emoji fallback.
+
+    Live products have no local catalogue photo, and a remote URL can fail to
+    load, so ``onerror`` swaps the broken image for the product's emoji badge
+    instead of leaving a blank card.
+    """
+    emoji = PRODUCT_EMOJI.get(product_name, "🥗")
+    fallback = f'<div class="{fallback_class}">{emoji}</div>'
+    src = (image_url or "").strip() or get_cached_image_b64(product_name)
+    if not src:
+        return fallback
+    return (
+        f'<img class="{img_class}" src="{html.escape(src, quote=True)}" '
+        f'alt="{html.escape(product_name, quote=True)}" '
+        "onerror=\"this.style.display='none';"
+        "this.nextElementSibling.style.display='flex';\">"
+        f'<div class="{fallback_class}" style="display:none;">{emoji}</div>'
+    )
+
+
+def _provenance_badge_html(
+    is_live: bool, data_source: str = "", city: str = ""
+) -> str:
+    """Badge showing whether a result is live or verified catalogue data."""
+    if is_live:
+        source = html.escape((data_source or "live").strip())
+        city_html = (
+            f'<span class="live-availability">📍 Available in '
+            f"{html.escape(city.strip())}</span>"
+            if (city or "").strip()
+            else ""
+        )
+        return (
+            '<div class="live-provenance">'
+            f'<span class="live-badge">🟢 Live Nutrition • {source}</span>'
+            f"{city_html}"
+            "</div>"
+        )
+    return (
+        '<div class="live-provenance">'
+        '<span class="verified-badge">✓ Verified Catalogue</span>'
+        "</div>"
+    )
+
+
+def _availability_note_html(
+    availability_note: str = "", nearby_stores: list[str] | None = None
+) -> str:
+    """Human-readable availability note plus any nearby store mentions."""
+    note = str(availability_note or "").strip()
+    stores = [
+        html.escape(str(store).strip())
+        for store in (nearby_stores or [])
+        if str(store).strip()
+    ]
+    if not note and not stores:
+        return ""
+    details = []
+    if note:
+        details.append(html.escape(note))
+    if stores:
+        details.append("Nearby: " + ", ".join(stores))
+    return f'<div class="availability-note">📍 {" · ".join(details)}</div>'
+
+
+def _live_detail_from_alternative(alt: dict, city: str) -> dict:
+    """Build a product-detail dict for a live match missing from the CSV."""
+
+    def _macro(key: str) -> float:
+        try:
+            return float((alt.get("nutrition") or {}).get(key, 0.0))
+        except (TypeError, ValueError):
+            return 0.0
+
+    cities = [
+        part.strip()
+        for part in str(alt.get("cities") or city or "").split(",")
+        if part.strip()
+    ]
+    return {
+        "category": str(alt.get("category") or "Live result"),
+        "protein": _macro("protein"),
+        "carbs": _macro("carbs"),
+        "fat": _macro("fat"),
+        "fiber": _macro("fiber"),
+        "calories": _macro("calories"),
+        "vegetarian": False,
+        "vegan": False,
+        "dairy_free": False,
+        "gluten_free": False,
+        "low_sugar": False,
+        "contains_soy": False,
+        "contains_nuts": False,
+        "contains_dairy": False,
+        "cities": cities or ([city] if city else []),
+    }
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_product_details() -> dict[str, dict]:
     """Every product row as a dict, with the city list parsed out.
@@ -7301,7 +7468,11 @@ def _render_complete_food_guide(
 
 
 def render_product_spotlight(
-    name: str, detail: dict, keto: bool = False, all_details: dict[str, dict] | None = None
+    name: str,
+    detail: dict,
+    keto: bool = False,
+    all_details: dict[str, dict] | None = None,
+    live_info: dict | None = None,
 ) -> None:
     """Main nutrition summary followed by the complete food & nutrition guide."""
     # ── Pre-compute net carbs ──────────────────────────────────────────
@@ -7327,21 +7498,16 @@ def render_product_spotlight(
         )
         col_img, col_info = st.columns([1.2, 2.5], vertical_alignment="center")
         with col_img:
-            image_src = get_cached_image_b64(name)
-            if image_src:
-                # Inline <img> keeps the exact fixed height and avoids
-                # Streamlit's fullscreen button entirely.
-                st.markdown(
-                    f'<img class="spotlight-thumb" src="{image_src}" '
-                    f'alt="{html.escape(name, quote=True)}">',
-                    unsafe_allow_html=True,
-                )
-            else:
-                st.markdown(
-                    '<div class="spotlight-thumb spotlight-thumb-fallback">'
-                    f'{PRODUCT_EMOJI.get(name, "🥗")}</div>',
-                    unsafe_allow_html=True,
-                )
+            # Inline <img> keeps the exact fixed height and avoids Streamlit's
+            # fullscreen button entirely; broken/live images fall back to emoji.
+            st.markdown(
+                _product_thumb_html(
+                    name,
+                    "spotlight-thumb",
+                    "spotlight-thumb spotlight-thumb-fallback",
+                ),
+                unsafe_allow_html=True,
+            )
         with col_info:
             st.markdown(
                 f"### {PRODUCT_EMOJI.get(name, '🥗')} {name}",
@@ -7350,6 +7516,22 @@ def render_product_spotlight(
             if local_tag:
                 st.markdown(local_tag, unsafe_allow_html=True)
             st.caption(detail["category"])
+            if live_info is not None:
+                st.markdown(
+                    _provenance_badge_html(
+                        bool(live_info.get("is_live")),
+                        str(live_info.get("data_source") or ""),
+                        str(live_info.get("_city") or ""),
+                    ),
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    _availability_note_html(
+                        str(live_info.get("availability_note") or ""),
+                        live_info.get("nearby_stores") or [],
+                    ),
+                    unsafe_allow_html=True,
+                )
             st.markdown(_macro_line(detail), unsafe_allow_html=True)
             # Net carbs badge (highlighted amber when keto is active)
             st.markdown(
@@ -7832,6 +8014,20 @@ if show_product_details:
     details_map = load_product_details()
     inspected_name = st.session_state.get("inspect_product")
     inspected_detail = details_map.get(inspected_name)
+    live_info = st.session_state.get("inspected_live_product")
+    live_matches_product = (
+        isinstance(live_info, dict)
+        and str(live_info.get("name") or "") == str(inspected_name or "")
+    )
+    if not live_matches_product:
+        live_info = None
+
+    # Live results may not exist in the static CSV, so synthesize their detail
+    # card from the match payload (and keep the provenance badges).
+    if not inspected_detail and live_info is not None:
+        inspected_detail = _live_detail_from_alternative(
+            live_info, str(live_info.get("_city") or "")
+        )
 
     if not inspected_detail:
         # Stale state (e.g. a product removed from the CSV) → previous view.
@@ -7847,6 +8043,14 @@ if show_product_details:
         inspected_detail,
         keto="keto" in details_context["diets"],
         all_details=details_map,
+        live_info=live_info
+        or {
+            "is_live": False,
+            "data_source": "static catalogue",
+            "_city": "",
+            "availability_note": "",
+            "nearby_stores": [],
+        },
     )
     _stop_after_deferred_components()
 
@@ -8110,6 +8314,13 @@ with st.container(border=True):
             key="priority_radio",
         )
 
+        include_live = st.toggle(
+            "Include Live City Search",
+            value=True,
+            key="include_live_toggle",
+            help="Blend live nutrition sources with the verified catalogue for fresher city-specific results.",
+        )
+
     st.button(
         "🔍 Find Alternatives",
         use_container_width=True,
@@ -8142,11 +8353,14 @@ _render_back_to_home("back_to_home")
 if "match_result_data" not in st.session_state:
     with st.spinner("Searching for alternatives and generating explanations…"):
         response = call_api({
-            "product":    selected_product,
-            "city":       selected_city,
-            "diet_rules": selected_diets,
-            "allergens":  selected_allergens,
-            "priority":   priority_label,
+            "product":      selected_product,
+            "city":         selected_city,
+            "diet_rules":   selected_diets,
+            "allergens":    selected_allergens,
+            "priority":     priority_label,
+            "include_live": bool(
+                st.session_state.get("include_live_toggle", include_live)
+            ),
         })
 
     # ── Handle errors ─────────────────────────
@@ -8230,6 +8444,32 @@ with st.container(border=True):
     )
     st.markdown(summary_html, unsafe_allow_html=True)
 
+    # ── Provenance + city availability for the whole result set ───────────
+    result_is_live = bool(data.get("is_live")) or any(
+        bool(alt.get("is_live")) for alt in alternatives
+    )
+    result_source = (
+        str(data.get("data_source") or "").strip()
+        or next(
+            (
+                str(alt.get("data_source") or "").strip()
+                for alt in alternatives
+                if str(alt.get("data_source") or "").strip()
+            ),
+            "live" if result_is_live else "static catalogue",
+        )
+    )
+    st.markdown(
+        _provenance_badge_html(result_is_live, result_source, selected_city),
+        unsafe_allow_html=True,
+    )
+    result_note_html = _availability_note_html(
+        str(data.get("availability_note") or ""),
+        data.get("nearby_stores") or [],
+    )
+    if result_note_html:
+        st.markdown(result_note_html, unsafe_allow_html=True)
+
     # ─── Saved-match confirmation (surfaced after per-card saves) ─────────
     if st.session_state.pop("saved_match_flash", None):
         st.success("Saved to your history — only your own account can see it.")
@@ -8297,17 +8537,28 @@ with st.container(border=True):
                 nutr        = alt["nutrition"]
                 nutr_scaled = _scale(nutr, alt["name"])
 
-                thumb = get_cached_image_b64(alt["name"])
-                if thumb:
-                    thumb_html = (
-                        f'<img class="swap-thumb" src="{thumb}" '
-                        f'alt="{html.escape(alt["name"], quote=True)}">'
+                thumb_html = _product_thumb_html(
+                    alt["name"],
+                    "swap-thumb",
+                    "swap-thumb swap-thumb-fallback",
+                    str(alt.get("image_url") or ""),
+                )
+
+                alt_is_live = bool(alt.get("is_live"))
+                alt_source = str(alt.get("data_source") or "").strip() or (
+                    "live" if alt_is_live else "static catalogue"
+                )
+                provenance_html = _provenance_badge_html(
+                    alt_is_live, alt_source, selected_city
+                )
+                card_note_html = (
+                    _availability_note_html(
+                        str(data.get("availability_note") or ""),
+                        data.get("nearby_stores") or [],
                     )
-                else:
-                    thumb_html = (
-                        '<div class="swap-thumb swap-thumb-fallback">'
-                        f'{PRODUCT_EMOJI.get(alt["name"], "🥗")}</div>'
-                    )
+                    if alt_is_live
+                    else ""
+                )
 
                 alt_local = PRODUCT_LOCAL_NAMES.get(alt["name"], "")
                 local_tag = (
@@ -8368,6 +8619,8 @@ with st.container(border=True):
                         f'<p class="swap-name">{PRODUCT_EMOJI.get(alt["name"], "🥗")} '
                         f'{html.escape(alt["name"])}</p>'
                         f'{f"<p>{local_tag}</p>" if local_tag else ""}'
+                        f'{provenance_html}'
+                        f'{card_note_html}'
                         f'<p class="swap-meta">{meta_text}</p>'
                         f'<div class="swap-macros">{macro_html}</div>'
                         f'{protein_goal_html}'
@@ -8383,7 +8636,21 @@ with st.container(border=True):
                         '</div>',
                         unsafe_allow_html=True,
                     )
-                    col_wish, col_save = st.columns([1, 1])
+                    col_det, col_wish, col_save = st.columns([1, 1, 1])
+                    with col_det:
+                        st.button(
+                            "👁️ View Details",
+                            key=f"details_swap_{rank_i + 1}",
+                            use_container_width=True,
+                            type="secondary",
+                            on_click=_inspect_swap_callback,
+                            args=(
+                                alt,
+                                selected_city,
+                                data.get("availability_note") or "",
+                                data.get("nearby_stores") or [],
+                            ),
+                        )
                     with col_wish:
                         render_wishlist_button(
                             alt["name"],

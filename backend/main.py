@@ -27,7 +27,7 @@ from backend.schemas import (
     NutritionInfo,
     PriorityEnum,
 )
-from backend.matcher import find_alternatives, load_data
+from backend.matcher import find_alternatives, load_data, MatchMetadata
 from backend.explainer import generate_explanations, ExplainerInput, ProductInfo
 
 # ─────────────────────────────────────────────
@@ -177,14 +177,18 @@ def suggest_alternative(request: AlternativeRequest):
     weights = PRIORITY_WEIGHTS[request.priority]
 
     try:
-        results_df = find_alternatives(
+        results_df, match_metadata = find_alternatives(
             product_name=request.product,
             city=request.city,
             diet_rules=[rule.value for rule in request.diet_rules],
             allergens=[allergen.value for allergen in request.allergens],
             weights=weights,
             top_n=3,
+            include_live=request.include_live,
+            return_metadata=True,
         )
+        if not isinstance(match_metadata, MatchMetadata):
+            match_metadata = MatchMetadata(is_live=request.include_live)
 
     except ValueError as e:
         error_msg = str(e)
@@ -248,6 +252,9 @@ def suggest_alternative(request: AlternativeRequest):
         allergens=[a.value for a in request.allergens],
         priority=request.priority.value,
         alternatives=product_infos,
+        data_source=match_metadata.data_source,
+        availability_note=match_metadata.availability_note,
+        nearby_stores=match_metadata.nearby_stores,
     )
 
     # ── Step 3: Generate plain-English explanations via Claude ──────
@@ -261,6 +268,8 @@ def suggest_alternative(request: AlternativeRequest):
     for rank, ((_, row), explanation) in enumerate(
         zip(results_df.iterrows(), explanations), start=1
     ):
+        is_live = bool(row["is_live"]) if "is_live" in row.index else False
+        data_source = str(row["data_source"]) if "data_source" in row.index else "static catalogue"
         alternatives.append(
             AlternativeProduct(
                 rank=rank,
@@ -276,8 +285,20 @@ def suggest_alternative(request: AlternativeRequest):
                 match_score=round(row["match_score"], 4),
                 cities=row["cities"],
                 explanation=explanation,
+                is_live=is_live,
+                data_source=data_source,
             )
         )
+
+    # Derive response-level provenance from the actual returned alternatives.
+    sources = []
+    for alt in alternatives:
+        src = (alt.data_source or "").strip()
+        if src and src.lower() not in {s.lower() for s in sources}:
+            sources.append(src)
+    if not sources:
+        sources = [match_metadata.data_source or "static catalogue"]
+    response_is_live = any(alt.is_live for alt in alternatives) or match_metadata.is_live
 
     return AlternativeResponse(
         original_product=request.product,
@@ -286,4 +307,8 @@ def suggest_alternative(request: AlternativeRequest):
         diet_rules=[r.value for r in request.diet_rules],
         allergens=[a.value for a in request.allergens],
         alternatives=alternatives,
+        is_live=response_is_live,
+        data_source=", ".join(sources),
+        availability_note=match_metadata.availability_note,
+        nearby_stores=match_metadata.nearby_stores,
     )

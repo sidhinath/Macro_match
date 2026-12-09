@@ -52,6 +52,9 @@ class ExplainerInput:
     allergens:        list[str]   # e.g. ["dairy"]
     priority:         str         # e.g. "protein"
     alternatives:     list[ProductInfo]   # Top 3 from matcher
+    data_source:      str = "static catalogue"  # static catalogue / live provider(s)
+    availability_note: str = ""               # Human-readable local availability note
+    nearby_stores:    list[str] | None = None  # Nearby store mentions, if any
 
 
 # ─────────────────────────────────────────────
@@ -74,11 +77,15 @@ def _build_prompt(data: ExplainerInput) -> str:
     # Format user context
     diet_str     = ", ".join(data.diet_rules) if data.diet_rules else "none"
     allergen_str = ", ".join(data.allergens)  if data.allergens  else "none"
+    stores_str   = ", ".join(data.nearby_stores or []) or "none confirmed"
     context_section = (
         f"User's destination city : {data.city}\n"
         f"Diet rules applied      : {diet_str}\n"
         f"Allergens to avoid      : {allergen_str}\n"
-        f"Priority (what mattered most in matching): {data.priority}"
+        f"Priority (what mattered most in matching): {data.priority}\n"
+        f"Data source             : {data.data_source}\n"
+        f"Availability note       : {data.availability_note or 'not provided'}\n"
+        f"Nearby stores           : {stores_str}"
     )
 
     # Format each alternative with its exact macro numbers
@@ -100,6 +107,7 @@ def _build_prompt(data: ExplainerInput) -> str:
 A user travels to {data.city} and needs a substitute for "{data.original_product}".
 The app has already found the top 3 alternatives using a nutritional matching algorithm.
 Your job is to explain each match in 2 plain-English sentences.
+If the data source or availability note indicates live/local availability, mention that naturally; if not, do not invent availability claims.
 
 === DATA PROVIDED (use ONLY these numbers — do not invent or calculate any new values) ===
 
@@ -146,13 +154,22 @@ def _build_fallback_explanations(data: ExplainerInput) -> list[str]:
     fallbacks = []
     diet_str     = ", ".join(data.diet_rules) if data.diet_rules else "no specific diet"
     allergen_str = ", ".join(data.allergens)  if data.allergens  else "no allergens"
+    source_note  = (data.data_source or "static catalogue").strip()
+    availability = (data.availability_note or "").strip()
+    stores = [s for s in (data.nearby_stores or []) if s and str(s).strip()]
+    stores_note = f" Nearby store mentions: {', '.join(stores[:2])}." if stores else ""
 
     for alt in data.alternatives:
         match_pct = round((1 - alt.match_score) * 100)
+        availability_sentence = (
+            f"{availability}." if availability
+            else f"It is listed as available in {data.city}."
+        )
         text = (
-            f"{alt.name} is a {match_pct}% nutritional match for {data.original_product}. "
-            f"It is available in {data.city} and is compatible with your diet "
-            f"({diet_str}) and allergen requirements ({allergen_str})."
+            f"{alt.name} is a {match_pct}% nutritional match for {data.original_product} "
+            f"(based on {source_note} data). "
+            f"{availability_sentence} It fits your diet ({diet_str}) and allergen needs ({allergen_str})."
+            f"{stores_note}"
         )
         fallbacks.append(text)
 
