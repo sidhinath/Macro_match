@@ -3520,7 +3520,7 @@ def get_global_css() -> str:
     /* ── Design tokens ── */
     :root {
         --bg-obsidian: #0B0F19;
-        --bg-sidebar: #111827;
+        --bg-sidebar: #0B0F19;
         --bg-card: #151C2C;
         --border: rgba(255, 255, 255, 0.08);
         --border-hover: rgba(52, 211, 153, 0.35);
@@ -3556,9 +3556,9 @@ def get_global_css() -> str:
         pointer-events: none !important;
     }
 
-    /* Keep the Streamlit top header transparent and compact without pushing content down */
+    /* Keep the Streamlit top header on the same canvas as the app. */
     header[data-testid="stHeader"] {
-        background: transparent !important;
+        background-color: #0B0F19 !important;
         height: 2.6rem !important;
         min-height: 2.6rem !important;
     }
@@ -3747,15 +3747,26 @@ def get_global_css() -> str:
     }
 
     /* ── App background ── */
-    .stApp {
-        background: var(--bg-obsidian);
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    header[data-testid="stHeader"] {
+        background-color: #0B0F19 !important;
         color: var(--text-body);
     }
 
-    /* ── Sidebar ── */
+    /* ── Sidebar blends into the same canvas with only a hairline divider ── */
     [data-testid="stSidebar"] {
-        background: var(--bg-sidebar);
-        border-right: 1px solid var(--border);
+        background-color: #0B0F19 !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+
+    /* Card containers stay a shade lighter than the unified canvas so they
+       remain clearly legible in both the sidebar and the main area. */
+    [data-testid="stAppViewContainer"] div[data-testid="stVerticalBlockBorderWrapper"],
+    [data-testid="stSidebar"] div[data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #161B22 !important;
+        border-color: #30363D !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
     }
     [data-testid="stSidebar"] .stMarkdown h2 {
         color: var(--text-body);
